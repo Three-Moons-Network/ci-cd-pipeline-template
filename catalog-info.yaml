@@ -1,0 +1,20 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ci-cd-pipeline-template
+  description: >
+    Complete CI/CD pipeline template for Python Lambda projects — GitHub Actions workflows for PR validation, staging auto-deploy, prod manual promotion, security scanning, and rollback.
+  annotations:
+    github.com/project-slug: Three-Moons-Network/ci-cd-pipeline-template
+  tags:
+    - aws
+    - ci-cd
+    - deployment
+    - github-actions
+    - lambda
+    - python
+    - terraform
+spec:
+  type: library
+  lifecycle: experimental
+  owner: user:linuxlsr
