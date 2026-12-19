@@ -63,15 +63,19 @@ class ProcessResponse:
 # ---------------------------------------------------------------------------
 
 
+class RequestValidationError(ValueError):
+    """The request body is missing a field or has the wrong shape."""
+
+
 def validate_request(body: dict[str, Any]) -> ProcessRequest:
     """Parse and validate the incoming request body."""
     task_type = body.get("task_type", "").strip().lower()
     if not task_type:
-        raise ValueError("'task_type' is required and cannot be empty")
+        raise RequestValidationError("'task_type' is required and cannot be empty")
 
     payload = body.get("payload", {})
     if not isinstance(payload, dict):
-        raise ValueError("'payload' must be a JSON object")
+        raise RequestValidationError("'payload' must be a JSON object")
 
     return ProcessRequest(task_type=task_type, payload=payload)
 
@@ -143,10 +147,10 @@ def process_request(request: ProcessRequest) -> ProcessResponse:
 
     except Exception as exc:
         latency_ms = int((time.monotonic() - start) * 1000)
-        logger.error("Processing failed", extra={"error": str(exc)})
+        logger.exception("Processing failed")
         return ProcessResponse(
             success=False,
-            result=f"Processing error: {str(exc)}",
+            result=f"Processing error: {exc!s}",
             environment=ENVIRONMENT,
             model=None,
             latency_ms=latency_ms,

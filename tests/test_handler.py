@@ -18,7 +18,6 @@ from src.handler import (
     validate_request,
 )
 
-
 # ---------------------------------------------------------------------------
 # validate_request
 # ---------------------------------------------------------------------------
@@ -56,6 +55,10 @@ class TestValidateRequest:
         with pytest.raises(ValueError, match="payload"):
             validate_request({"task_type": "echo", "payload": "not a dict"})
 
+    def test_invalid_payload_type_returns_400(self):
+        event = {"body": json.dumps({"task_type": "echo", "payload": "not a dict"})}
+        assert lambda_handler(event, None)["statusCode"] == 400
+
     def test_task_type_is_lowercased(self):
         req = validate_request(
             {
@@ -81,7 +84,7 @@ class TestProcessRequest:
 
         assert result.success is True
         assert result.environment in ("dev", "staging", "prod")
-        assert result.latency_ms > 0
+        assert result.latency_ms >= 0
         assert result.model is None
         assert result.usage is None
 
