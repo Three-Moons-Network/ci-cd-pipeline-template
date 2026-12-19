@@ -205,6 +205,7 @@ resource "aws_lambda_function" "handler" {
   memory_size   = var.lambda_memory
   timeout       = var.lambda_timeout
   role          = aws_iam_role.lambda.arn
+  publish       = true # numbered versions, for the "live" alias and rollback
 
   filename         = "${path.module}/../dist/lambda.zip"
   source_code_hash = fileexists("${path.module}/../dist/lambda.zip") ? filebase64sha256("${path.module}/../dist/lambda.zip") : null
@@ -225,21 +226,12 @@ resource "aws_lambda_function" "handler" {
   ]
 }
 
-# Lambda version for traffic shifting and rollback capability
-resource "aws_lambda_function_version" "handler" {
-  function_name = aws_lambda_function.handler.function_name
-  description   = "Version ${aws_lambda_function.handler.version}"
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
 # Lambda alias for environment-specific routing
 resource "aws_lambda_alias" "live" {
   function_name    = aws_lambda_function.handler.function_name
   name             = "live"
   description      = "Live traffic alias for ${var.environment}"
-  function_version = aws_lambda_function_version.handler.version
+  function_version = aws_lambda_function.handler.version
 }
 
 # ---------------------------------------------------------------------------
@@ -306,6 +298,7 @@ resource "aws_lambda_permission" "api_gw" {
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.handler.function_name
+  qualifier     = aws_lambda_alias.live.name # the integration invokes the alias
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
 }
